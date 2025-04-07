@@ -1,19 +1,31 @@
+using System.Collections.Concurrent;
+
 namespace PalindromeNumberFiltering;
 
-/// <summary>
-/// A static class containing methods for filtering palindrome numbers from a collection of integers.
-/// </summary>
 public static class Selector
 {
-    /// <summary>
-    /// Retrieves a collection of palindrome numbers from the given list of integers using concurrent filtering.
-    /// </summary>
-    /// <param name="numbers">The list of integers to filter.</param>
-    /// <returns>A collection of palindrome numbers.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the input list 'numbers' is null.</exception>
     public static IList<int> GetPalindromes(IList<int> numbers)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(numbers);
+
+        var bag = new ConcurrentBag<int>();
+        using var countdown = new CountdownEvent(numbers.Count);
+
+        foreach (var number in numbers)
+        {
+            _ = ThreadPool.QueueUserWorkItem(_ =>
+            {
+                if (IsPalindrome(number))
+                {
+                    bag.Add(number);
+                }
+
+                _ = countdown.Signal();
+            });
+        }
+
+        countdown.Wait(); // Wait for all threads to finish
+        return bag.ToList(); // Return the result as a list
     }
 
     /// <summary>
@@ -23,7 +35,15 @@ public static class Selector
     /// <returns>True if the number is a palindrome, otherwise false.</returns>
     private static bool IsPalindrome(int number)
     {
-        throw new NotImplementedException();
+        if (number < 0)
+        {
+            return false;
+        }
+        else
+        {
+            int length = GetLength(number);
+            return IsPositiveNumberPalindrome(number, 0, length - 1);
+        }
     }
 
     /// <summary>
@@ -35,7 +55,17 @@ public static class Selector
     /// <returns>True if the positive number is a palindrome, otherwise false.</returns>
     private static bool IsPositiveNumberPalindrome(int number, int left, int right)
     {
-        throw new NotImplementedException();
+        if (left >= right)
+        {
+            return true;
+        }
+
+        if (GetDigitInDecimalPlace(number, left) != GetDigitInDecimalPlace(number, right))
+        {
+            return false;
+        }
+
+        return IsPositiveNumberPalindrome(number, left + 1, right - 1);
     }
 
     /// <summary>
@@ -46,7 +76,12 @@ public static class Selector
     /// <returns>The digit at the specified decimal place.</returns>
     private static int GetDigitInDecimalPlace(int number, int decimalPlace)
     {
-        throw new NotImplementedException();
+        for (int i = 0; i < decimalPlace; i++)
+        {
+            number /= 10;
+        }
+
+        return number % 10;
     }
 
     /// <summary>
@@ -56,6 +91,19 @@ public static class Selector
     /// <returns>The number of digits in the integer.</returns>
     private static byte GetLength(int number)
     {
-        throw new NotImplementedException();
+        if (number == 0)
+        {
+            return 1;
+        }
+
+        byte length = 0;
+
+        while (number > 0)
+        {
+            length++;
+            number /= 10;
+        }
+
+        return length;
     }
 }
