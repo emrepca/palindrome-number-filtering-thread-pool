@@ -20,12 +20,12 @@ public static class Selector
                     bag.Add(number);
                 }
 
-                _ = countdown.Signal();
+                countdown.Signal();
             });
         }
 
         countdown.Wait(); // Wait for all threads to finish
-        return bag.ToList(); // Return the result as a list
+        return [.. bag]; // Return the result as a list
     }
 
     /// <summary>
